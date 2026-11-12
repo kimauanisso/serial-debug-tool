@@ -21,3 +21,6 @@ class Datastore:
 
     def export(self) -> None:
         pass
+
+    def clear(self) -> None:
+        self._data = {}
