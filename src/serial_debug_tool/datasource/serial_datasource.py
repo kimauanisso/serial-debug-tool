@@ -8,13 +8,10 @@ import threading
 
 
 class SerialDataSource(DataSource):
-    _port: str
-    _baudrate: int
-
     def __init__(self, store: Datastore, port: str, baudrate: int) -> None:
         super().__init__(store)
-        self._port = port
-        self._baudrate = baudrate
+        self._port: str = port
+        self._baudrate: int = baudrate
         self._serial = None
         self._thread = None
         self._running = threading.Event()

@@ -3,7 +3,8 @@ from .datapoint import Datapoint
 
 
 class Datastore:
-    _data: Dict[str, List[Datapoint]] = {}
+    def __init__(self) -> None:
+        self._data: Dict[str, List[Datapoint]] = {}
 
     def push(self, key: str, d: Datapoint):
         # Create list if it doesn't exist

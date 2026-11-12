@@ -3,10 +3,8 @@ from ..models.datastore import Datastore
 
 
 class DataSource(ABC):
-    _store: Datastore
-
     def __init__(self, store: Datastore) -> None:
-        self._store = store
+        self._store: Datastore = store
 
     @abstractmethod
     def fetch_data(self):
