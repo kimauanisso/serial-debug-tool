@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from ..datastore import Datastore
+from ..models.datastore import Datastore
 
 
 class DataSource(ABC):

@@ -1,5 +1,5 @@
 from typing import Dict, List
-from types.datapoint import Datapoint
+from .datapoint import Datapoint
 
 
 class Datastore:

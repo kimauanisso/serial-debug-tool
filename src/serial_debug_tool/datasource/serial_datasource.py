@@ -1,7 +1,7 @@
 from typing import override
 
 from .datasource import DataSource
-from ..datastore import Datapoint, Datastore
+from ..models.datastore import Datapoint, Datastore
 
 import serial
 import threading
@@ -32,7 +32,7 @@ class SerialDataSource(DataSource):
 
                 (key, datapoint) = parsed
                 self._store.push(key, datapoint)
-            except (serial.SerialException, OSError):
+            except serial.SerialException, OSError:
                 self._running.clear()
                 break
 
