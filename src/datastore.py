@@ -1,0 +1,22 @@
+from typing import Dict, List
+from types.datapoint import Datapoint
+
+
+class Datastore:
+    _data: Dict[str, List[Datapoint]] = {}
+
+    def push(self, key: str, d: Datapoint):
+        # Create list if it doesn't exist
+        if self._data[key] is None:
+            self._data[key] = []
+
+        self._data[key].append(d)
+
+    def get_data(self, key: str) -> List[Datapoint]:
+        return self._data[key]
+
+    def get_variables(self) -> List[str]:
+        return list(self._data.keys())
+
+    def export(self) -> None:
+        pass
