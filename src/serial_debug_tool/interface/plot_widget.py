@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
+MAX_POINTS = 1000
+
 
 class PlotWidget(QFrame):
     COLORS = [
@@ -87,28 +89,12 @@ class PlotWidget(QFrame):
             if not data:
                 continue
 
-            x = []
-            y = []
+            data = data[-MAX_POINTS:]
 
-            for i, point in enumerate(data):
-                if hasattr(point, "timestamp"):
-                    x.append(point.timestamp)
-                elif hasattr(point, "time"):
-                    x.append(point.time)
-                else:
-                    x.append(i)
+            x = [point.timestamp for point in data]
+            y = [point.value for point in data]
 
-                if hasattr(point, "value"):
-                    y.append(point.value)
-                elif hasattr(point, "y"):
-                    y.append(point.y)
-                elif isinstance(point, (int, float)):
-                    y.append(point)
-                else:
-                    continue
-
-            if x and len(x) == len(y):
-                curve.setData(x, y)
+            curve.setData(x, y)
 
     def remove(self):
         self.on_remove(self)
