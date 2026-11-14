@@ -8,7 +8,7 @@ class Datastore:
 
     def push(self, key: str, d: Datapoint):
         # Create list if it doesn't exist
-        if self._data[key] is None:
+        if key not in self._data:
             self._data[key] = []
 
         self._data[key].append(d)
