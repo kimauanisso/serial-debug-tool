@@ -7,10 +7,6 @@ class DataSource(ABC):
         self._store: Datastore = store
 
     @abstractmethod
-    def fetch_data(self):
-        pass
-
-    @abstractmethod
     def connect(self):
         pass
 

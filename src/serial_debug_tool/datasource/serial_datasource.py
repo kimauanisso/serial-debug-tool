@@ -62,7 +62,7 @@ class SerialDataSource(DataSource):
             return
 
         key = data[0]
-        timestamp = int(data[1])
+        timestamp = int(data[1]) / 1000
         value = float(data[2])
-        d = Datapoint(timestamp, value)
+        d = Datapoint(int(timestamp), value)
         return (key, d)
