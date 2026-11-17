@@ -18,6 +18,39 @@ from .connection_dialog import ConnectionDialog
 from ..datasource.datasource import DataSource
 
 
+class HeaderButton(QPushButton):
+    """Button ensuring 100% reliable click response across its entire surface (text & padding)."""
+
+    def __init__(self, text: str = "", parent=None):
+        super().__init__(text, parent)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._is_down = False
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._is_down = True
+            self.setDown(True)
+            event.accept()
+        else:
+            super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._is_down:
+            is_inside = self.rect().contains(event.position().toPoint())
+            self.setDown(is_inside)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._is_down:
+            self._is_down = False
+            self.setDown(False)
+            if self.rect().contains(event.position().toPoint()):
+                self.clicked.emit()
+            event.accept()
+        else:
+            super().mouseReleaseEvent(event)
+
+
 class SerialMonitor(QMainWindow):
     def __init__(self, datastore):
         super().__init__()
@@ -29,12 +62,42 @@ class SerialMonitor(QMainWindow):
         self.setWindowTitle("Serial Variable Monitor")
         self.resize(1200, 800)
 
+        # Global window and scrollbar styling (Adwaita Dark)
         self.setStyleSheet("""
             QMainWindow {
                 background-color: #1e1e1e;
             }
             QLabel {
                 color: #ffffff;
+            }
+            QSplitter::handle:horizontal {
+                background-color: #1a1a1a;
+                width: 1px;
+            }
+            QScrollArea {
+                background-color: transparent;
+                border: none;
+            }
+            QScrollBar:vertical {
+                background: transparent;
+                width: 8px;
+                margin: 0px;
+                border-radius: 4px;
+            }
+            QScrollBar::handle:vertical {
+                background: rgba(255, 255, 255, 0.2);
+                min-height: 24px;
+                border-radius: 4px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: rgba(255, 255, 255, 0.35);
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0px;
+                border: none;
+            }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+                background: transparent;
             }
         """)
 
@@ -46,14 +109,14 @@ class SerialMonitor(QMainWindow):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        # Header Bar (Adwaita Dark HeaderBar style, strictly 48px height)
+        # Header Bar (Adwaita Dark HeaderBar, height 48px)
         self.header_bar = QFrame()
         self.header_bar.setFixedHeight(48)
         self.header_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header_bar.setStyleSheet("""
             QFrame#headerBar {
                 background-color: #282828;
-                border-bottom: 1px solid #1a1a1a;
+                border-bottom: 1px solid #141414;
             }
         """)
         self.header_bar.setObjectName("headerBar")
@@ -66,7 +129,7 @@ class SerialMonitor(QMainWindow):
         app_title.setStyleSheet("font-size: 14px; font-weight: 700; color: #ffffff;")
         header_layout.addWidget(app_title)
 
-        # Status badge container (Adwaita flat pill style - border removed)
+        # Status badge container (Adwaita flat pill - borderless)
         self.status_badge = QFrame()
         self.status_badge.setFixedHeight(28)
         self.status_badge.setStyleSheet("""
@@ -91,10 +154,9 @@ class SerialMonitor(QMainWindow):
 
         header_layout.addStretch()
 
-        # Connection Buttons
-        self.disconnect_btn = QPushButton("Desconectar")
+        # Connection Buttons using HeaderButton for reliable full-surface clicking
+        self.disconnect_btn = HeaderButton("Desconectar")
         self.disconnect_btn.setFixedHeight(34)
-        self.disconnect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.disconnect_btn.setVisible(False)
         self.disconnect_btn.setStyleSheet("""
             QPushButton {
@@ -118,9 +180,8 @@ class SerialMonitor(QMainWindow):
         self.disconnect_btn.clicked.connect(self.disconnect_device)
         header_layout.addWidget(self.disconnect_btn)
 
-        self.connect_btn = QPushButton("Conectar Dispositivo")
+        self.connect_btn = HeaderButton("Conectar Dispositivo")
         self.connect_btn.setFixedHeight(34)
-        self.connect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.connect_btn.setStyleSheet("""
             QPushButton {
                 background-color: #3584e4;
@@ -143,7 +204,9 @@ class SerialMonitor(QMainWindow):
         self.connect_btn.clicked.connect(self.open_connection_dialog)
         header_layout.addWidget(self.connect_btn)
 
-        # Header bar takes 0 stretch (fixed height), remaining space goes to splitter
+        self.header_bar.raise_()
+        self.connect_btn.raise_()
+
         root_layout.addWidget(self.header_bar, 0)
 
         # Main splitter (Sidebar + Plot scroll area)
@@ -153,15 +216,51 @@ class SerialMonitor(QMainWindow):
         self.sidebar = VariableSidebar()
         splitter.addWidget(self.sidebar)
 
-        # Scroll area
+        # Scroll area for plots
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         self.plot_container = QWidget()
+        self.plot_container.setStyleSheet("background-color: transparent;")
         self.plot_layout = QVBoxLayout(self.plot_container)
-        self.plot_layout.setContentsMargins(15, 15, 15, 15)
-        self.plot_layout.setSpacing(12)
+        self.plot_layout.setContentsMargins(18, 16, 18, 16)
+        self.plot_layout.setSpacing(14)
+
+        # Empty State Placeholder (shown when no plots exist)
+        self.empty_state = QFrame()
+        self.empty_state.setStyleSheet("""
+            QFrame#emptyState {
+                background-color: #242424;
+                border: 1px dashed rgba(255, 255, 255, 0.1);
+                border-radius: 12px;
+                padding: 40px;
+            }
+        """)
+        self.empty_state.setObjectName("emptyState")
+        empty_layout = QVBoxLayout(self.empty_state)
+        empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_layout.setSpacing(8)
+
+        empty_icon = QLabel("📊")
+        empty_icon.setStyleSheet("font-size: 40px; background: transparent;")
+        empty_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_layout.addWidget(empty_icon)
+
+        empty_title = QLabel("Nenhum Gráfico Aberto")
+        empty_title.setStyleSheet("font-size: 16px; font-weight: 700; color: #ffffff; background: transparent;")
+        empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_layout.addWidget(empty_title)
+
+        empty_desc = QLabel(
+            "Selecione uma ou mais variáveis no menu lateral e clique em '+ Criar plot' para visualizar os dados em tempo real."
+        )
+        empty_desc.setStyleSheet("font-size: 13px; color: #9a9996; background: transparent;")
+        empty_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_desc.setWordWrap(True)
+        empty_layout.addWidget(empty_desc)
+
+        self.plot_layout.addWidget(self.empty_state)
         self.plot_layout.addStretch()
 
         self.scroll.setWidget(self.plot_container)
@@ -241,6 +340,7 @@ class SerialMonitor(QMainWindow):
         )
 
         self.plots.append(plot)
+        self.empty_state.setVisible(False)
         self.plot_layout.insertWidget(self.plot_layout.count() - 1, plot)
 
     def remove_plot(self, plot):
@@ -250,6 +350,9 @@ class SerialMonitor(QMainWindow):
         self.plots.remove(plot)
         self.plot_layout.removeWidget(plot)
         plot.deleteLater()
+
+        if not self.plots:
+            self.empty_state.setVisible(True)
 
     def refresh(self):
         variables = self.datastore.get_variables()
