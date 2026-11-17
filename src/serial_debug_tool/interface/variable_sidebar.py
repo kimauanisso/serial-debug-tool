@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
     QPushButton,
     QListWidget,
     QListWidgetItem,
+    QStyle,
+    QStyleOptionViewItem,
 )
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -17,16 +19,27 @@ class VariableListWidget(QListWidget):
     """ListWidget where clicking on the item text also toggles the checkbox."""
 
     def mouseReleaseEvent(self, event):
-        item = self.itemAt(event.position().toPoint())
+        pos = event.position().toPoint()
+        item = self.itemAt(pos)
         if item and event.button() == Qt.MouseButton.LeftButton:
-            # If clicked outside the indicator box (indicator width is ~28px), toggle state
-            if event.position().x() > 28:
+            opt = QStyleOptionViewItem()
+            opt.initFrom(self)
+            opt.rect = self.visualItemRect(item)
+            opt.features |= QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
+            opt.checkState = item.checkState()
+            ind_rect = self.style().subElementRect(
+                QStyle.SubElement.SE_ItemViewItemCheckIndicator, opt, self
+            )
+
+            # If clicked anywhere outside the checkbox indicator box (e.g. on the text), toggle state
+            if not ind_rect.contains(pos):
                 new_state = (
                     Qt.CheckState.Unchecked
                     if item.checkState() == Qt.CheckState.Checked
                     else Qt.CheckState.Checked
                 )
                 item.setCheckState(new_state)
+
         super().mouseReleaseEvent(event)
 
 
@@ -153,3 +166,10 @@ class VariableSidebar(QWidget):
             if item.checkState() == Qt.CheckState.Checked:
                 selected.append(item.text())
         return selected
+
+    def deselect_all(self):
+        """Unchecks all variables and clears list selection."""
+        for i in range(self.variable_list.count()):
+            item = self.variable_list.item(i)
+            item.setCheckState(Qt.CheckState.Unchecked)
+        self.variable_list.clearSelection()

@@ -374,6 +374,9 @@ class SerialMonitor(QMainWindow):
         self.empty_state.setVisible(False)
         self.plot_layout.insertWidget(self.plot_layout.count() - 1, plot)
 
+        # Deselect all fields in sidebar after adding plot
+        self.sidebar.deselect_all()
+
     def remove_plot(self, plot):
         if plot not in self.plots:
             return
