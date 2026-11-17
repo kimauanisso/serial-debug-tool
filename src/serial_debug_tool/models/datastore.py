@@ -14,7 +14,7 @@ class Datastore:
         self._data[key].append(d)
 
     def get_data(self, key: str) -> List[Datapoint]:
-        return self._data[key]
+        return self._data.get(key, [])
 
     def get_variables(self) -> List[str]:
         return list(self._data.keys())
