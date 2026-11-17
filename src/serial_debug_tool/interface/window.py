@@ -154,7 +154,32 @@ class SerialMonitor(QMainWindow):
 
         header_layout.addStretch()
 
-        # Connection Buttons using HeaderButton for reliable full-surface clicking
+        # Action Buttons using HeaderButton for reliable full-surface clicking
+        self.clear_data_btn = HeaderButton("Limpar Dados")
+        self.clear_data_btn.setFixedHeight(34)
+        self.clear_data_btn.setToolTip("Limpar todos os dados armazenados no datastore")
+        self.clear_data_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #383838;
+                color: #ffffff;
+                border: none;
+                border-radius: 6px;
+                padding: 6px 14px;
+                font-weight: 500;
+                font-size: 13px;
+                text-align: center;
+            }
+            QPushButton:hover {
+                background-color: #444444;
+            }
+            QPushButton:pressed {
+                background-color: #2e2e2e;
+                padding: 6px 14px;
+            }
+        """)
+        self.clear_data_btn.clicked.connect(self.clear_datastore)
+        header_layout.addWidget(self.clear_data_btn)
+
         self.disconnect_btn = HeaderButton("Desconectar")
         self.disconnect_btn.setFixedHeight(34)
         self.disconnect_btn.setVisible(False)
@@ -205,6 +230,7 @@ class SerialMonitor(QMainWindow):
         header_layout.addWidget(self.connect_btn)
 
         self.header_bar.raise_()
+        self.clear_data_btn.raise_()
         self.connect_btn.raise_()
 
         root_layout.addWidget(self.header_bar, 0)
@@ -305,6 +331,11 @@ class SerialMonitor(QMainWindow):
                 self._on_datasource_disconnected()
         else:
             self._on_datasource_disconnected()
+
+    def clear_datastore(self):
+        self.datastore.clear()
+        for plot in self.plots:
+            plot.clear()
 
     def disconnect_device(self):
         if self.datasource and self.datasource.is_connected():

@@ -118,6 +118,7 @@ class PlotWidget(QFrame):
         for key, curve in self.curves.items():
             data = self.datastore.get_data(key)
             if not data:
+                curve.setData([], [])
                 continue
 
             data = data[-MAX_POINTS:]
@@ -125,6 +126,10 @@ class PlotWidget(QFrame):
             y = [point.value for point in data]
 
             curve.setData(x, y)
+
+    def clear(self):
+        for curve in self.curves.values():
+            curve.setData([], [])
 
     def remove(self):
         self.on_remove(self)
