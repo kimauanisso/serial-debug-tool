@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QFrame,
     QSizePolicy,
+    QPlainTextEdit,
 )
 
 from .variable_sidebar import VariableSidebar
@@ -155,6 +156,18 @@ class SerialMonitor(QMainWindow):
         header_layout.addStretch()
 
         # Action Buttons using HeaderButton for reliable full-surface clicking
+        self.toggle_raw_btn = HeaderButton("Ocultar Logs Brutos")
+        self.toggle_raw_btn.setFixedHeight(34)
+        self.toggle_raw_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #383838; color: #ffffff; border: none;
+                border-radius: 6px; padding: 6px 14px; font-size: 13px;
+            }
+            QPushButton:hover { background-color: #444444; }
+        """)
+        self.toggle_raw_btn.clicked.connect(self.toggle_raw_logs)
+        header_layout.addWidget(self.toggle_raw_btn)
+
         self.clear_data_btn = HeaderButton("Limpar Dados")
         self.clear_data_btn.setFixedHeight(34)
         self.clear_data_btn.setToolTip("Limpar todos os dados armazenados no datastore")
@@ -290,7 +303,30 @@ class SerialMonitor(QMainWindow):
         self.plot_layout.addStretch()
 
         self.scroll.setWidget(self.plot_container)
-        splitter.addWidget(self.scroll)
+        content_splitter = QSplitter(Qt.Orientation.Vertical)
+        content_splitter.addWidget(self.scroll)
+
+        self.raw_panel = QFrame()
+        raw_layout = QVBoxLayout(self.raw_panel)
+        raw_layout.setContentsMargins(18, 8, 18, 16)
+        raw_title = QLabel("Logs Brutos")
+        raw_title.setStyleSheet("font-size: 14px; font-weight: 700;")
+        raw_layout.addWidget(raw_title)
+        self.raw_log = QPlainTextEdit()
+        self.raw_log.setReadOnly(True)
+        self.raw_log.setPlaceholderText("Aguardando dados da porta serial...")
+        self.raw_log.document().setMaximumBlockCount(10000)
+        self.raw_log.setStyleSheet("""
+            QPlainTextEdit {
+                background-color: #242424; color: #deddda;
+                border: 1px solid #383838; border-radius: 6px;
+                padding: 8px; font-family: monospace;
+            }
+        """)
+        raw_layout.addWidget(self.raw_log)
+        content_splitter.addWidget(self.raw_panel)
+        content_splitter.setSizes([550, 250])
+        splitter.addWidget(content_splitter)
         splitter.setSizes([240, 960])
 
         root_layout.addWidget(splitter, 1)
@@ -318,6 +354,7 @@ class SerialMonitor(QMainWindow):
                 pass
             if self.datasource.is_connected():
                 self.datasource.disconnect()
+            self._refresh_raw_logs()
 
         self.datasource = ds
 
@@ -334,6 +371,9 @@ class SerialMonitor(QMainWindow):
 
     def clear_datastore(self):
         self.datastore.clear()
+        if self.datasource:
+            self.datasource.take_raw_lines()
+        self.raw_log.clear()
         for plot in self.plots:
             plot.clear()
 
@@ -389,11 +429,30 @@ class SerialMonitor(QMainWindow):
             self.empty_state.setVisible(True)
 
     def refresh(self):
+        self._refresh_raw_logs()
         variables = self.datastore.get_variables()
         self.sidebar.update_variables(variables)
 
         for plot in self.plots:
             plot.update_plot()
+
+    def _refresh_raw_logs(self):
+        if not self.datasource:
+            return
+        lines = self.datasource.take_raw_lines()
+        if lines:
+            scrollbar = self.raw_log.verticalScrollBar()
+            at_bottom = scrollbar.value() == scrollbar.maximum()
+            self.raw_log.appendPlainText("\n".join(lines))
+            if at_bottom:
+                scrollbar.setValue(scrollbar.maximum())
+
+    def toggle_raw_logs(self):
+        visible = self.raw_panel.isHidden()
+        self.raw_panel.setVisible(visible)
+        self.toggle_raw_btn.setText(
+            "Ocultar Logs Brutos" if visible else "Mostrar Logs Brutos"
+        )
 
     def cleanup(self):
         if self.datasource and self.datasource.is_connected():

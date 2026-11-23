@@ -52,6 +52,7 @@ class SerialDataSource(DataSource):
                 if not line:
                     continue
 
+                self.record_raw(line)
                 parsed = self.parse_line(line)
                 if not parsed:
                     continue
