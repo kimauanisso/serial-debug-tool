@@ -52,7 +52,9 @@ class SerialConfigWidget(QWidget):
         self.port_combo.setEditable(True)
         self.port_combo.setMinimumHeight(36)
         self.port_combo.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.port_combo.setPlaceholderText("Selecione ou digite a porta (ex: /dev/ttyACM0)")
+        self.port_combo.setPlaceholderText(
+            "Selecione ou digite a porta (ex: /dev/ttyACM0)"
+        )
         self.port_combo.setStyleSheet("""
             QComboBox {
                 background-color: #383838;
@@ -172,8 +174,8 @@ class SerialConfigWidget(QWidget):
         for baud in self.BAUD_RATES:
             self.baud_combo.addItem(str(baud), baud)
 
-        # Default to 9600 bps
-        default_index = self.baud_combo.findText("9600")
+        # Default to 115200 bps
+        default_index = self.baud_combo.findText("115200")
         if default_index >= 0:
             self.baud_combo.setCurrentIndex(default_index)
 
@@ -200,7 +202,11 @@ class SerialConfigWidget(QWidget):
         sorted_ports = sorted(ports, key=port_sort_key)
 
         for port_info in sorted_ports:
-            desc = port_info.description if port_info.description and port_info.description != "n/a" else ""
+            desc = (
+                port_info.description
+                if port_info.description and port_info.description != "n/a"
+                else ""
+            )
             label = f"{port_info.device} ({desc})" if desc else port_info.device
             self.port_combo.addItem(label, port_info.device)
 
